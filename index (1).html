@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>전구 실험실 & 스피드 게임</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--night:#0E1A2B;--night2:#16283F;--glass:rgba(255,255,255,.06);--line:rgba(255,236,190,.18);--glow:#FFD166;--off:#22334A;--text:#F3EBD8;--mute:#9AAAC0;--ok:#7BE0A6;--bad:#FF8A80}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(900px 500px at 50% -10%,#24406A 0%,transparent 60%),linear-gradient(180deg,var(--night2),var(--night));color:var(--text);font-family:'Noto Sans KR',system-ui,sans-serif;line-height:1.6;padding:env(safe-area-inset-top,0px) 16px env(safe-area-inset-bottom,0px)}
+main{max-width:600px;margin:0 auto;padding:28px 0 48px}
+h1{font-family:'Jua',sans-serif;font-weight:400;font-size:36px;margin:0}
+.lead{margin:4px 0 20px;color:var(--mute);font-size:14px}
+h2{font-family:'Jua',sans-serif;font-weight:400;font-size:22px;margin:0 0 6px}
+.seg{display:flex;gap:6px;background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:4px;margin-bottom:18px}
+.seg button{flex:1;background:none;border:0;border-radius:999px;padding:9px 8px;font:inherit;font-weight:700;color:var(--mute);cursor:pointer}
+.seg button[aria-selected=true]{background:var(--glow);color:#2A1E00}
+.panel{display:none}.panel.on{display:block}
+.stage{background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:22px 14px 18px;margin-bottom:14px}
+.bulbs{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+.bulb{background:none;border:0;padding:0;cursor:pointer;color:var(--text);font:inherit;display:flex;flex-direction:column;align-items:center;gap:8px}
+.glass{width:100%;max-width:52px;aspect-ratio:1;border-radius:50% 50% 45% 45%;background:var(--off);border:2px solid rgba(255,255,255,.12);transition:background .2s,box-shadow .25s,transform .15s}
+.bulb:hover .glass{transform:translateY(-2px)}
+.bulb[aria-pressed=true] .glass{background:radial-gradient(circle at 40% 35%,#FFF6CF,var(--glow) 60%,#E9A23B);box-shadow:0 0 22px 4px rgba(255,209,102,.55),0 0 60px 10px rgba(255,209,102,.18)}
+.bulb small{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--mute)}
+.bulb[aria-pressed=true] small{color:var(--glow)}
+.reads{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:18px}
+.read{background:rgba(0,0,0,.25);border-radius:14px;padding:10px 8px;text-align:center}
+.read span{display:block;font-size:12px;color:var(--mute)}
+.read b{font-family:'JetBrains Mono',monospace;font-size:17px;word-break:break-all}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
+.lv{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px}
+.chip{background:none;border:1px solid var(--line);color:var(--text);border-radius:999px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer}
+.chip[aria-pressed=true]{border-color:var(--glow);color:var(--glow)}
+.target{font-family:'JetBrains Mono',monospace;font-size:34px;font-weight:700;text-align:center;margin:8px 0;color:#fff;word-break:break-all}
+.target small{display:block;font-family:'Noto Sans KR',sans-serif;font-size:13px;color:var(--mute);font-weight:400;margin-bottom:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;margin:10px 0 0}
+.btn{background:var(--glow);color:#2A1E00;border:0;border-radius:12px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.btn:disabled{opacity:.4;cursor:default}
+input,select{font:inherit;color:#F3EBD8;background:#1B2B40;border:1px solid rgba(255,236,190,.18);border-radius:10px;padding:9px 10px;width:100%;color-scheme:dark}
+select option{background:#1B2B40;color:#F3EBD8}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.form .wide{grid-column:1/-1}
+.form label{font-size:12px;color:var(--mute);display:block;margin-bottom:3px}
+.msg{min-height:1.6em;text-align:center;font-weight:700;margin-top:10px}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.count{text-align:center;color:var(--mute);font-size:13px;margin-top:4px}
+.hidden{display:none!important}
+/* 스피드 게임 */
+.hud{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--mute);margin-bottom:10px}
+.timer{font-family:'JetBrains Mono',monospace;font-size:26px;font-weight:700;color:var(--glow)}
+.deck{position:relative;height:200px;perspective:800px;margin-bottom:12px}
+.qcard{position:absolute;inset:0;border-radius:20px;background:linear-gradient(160deg,#FFF6CF,#FFD166);color:#2A1E00;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 14px 30px rgba(0,0,0,.35);transform-origin:50% 120%}
+.qcard .num{font-family:'JetBrains Mono',monospace;font-size:44px;font-weight:700;word-break:break-all;text-align:center;padding:0 12px}
+.qcard .sub{font-size:14px;opacity:.75}
+.qcard.in{animation:dealIn .28s ease-out}
+.qcard.outR{animation:flyR .3s ease-in forwards}
+.qcard.outL{animation:flyL .3s ease-in forwards}
+@keyframes dealIn{from{transform:translateY(60px) rotate(-4deg) scale(.94);opacity:0}to{transform:none;opacity:1}}
+@keyframes flyR{to{transform:translate(160%,-30px) rotate(28deg);opacity:0}}
+@keyframes flyL{to{transform:translate(-160%,-30px) rotate(-28deg);opacity:0}}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--text);border-radius:14px;padding:16px 8px;font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;cursor:pointer;transition:transform .08s}
+.opt:active{transform:scale(.97)}
+.opt:disabled{cursor:default}
+.opt.right{background:rgba(123,224,166,.2);border-color:var(--ok);color:var(--ok)}
+.opt.wrong{background:rgba(255,138,128,.2);border-color:var(--bad);color:var(--bad)}
+.result dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:12px 0}
+.result dt{color:var(--mute)}
+.result dd{margin:0;font-family:'JetBrains Mono',monospace;font-weight:700}
+:focus-visible{outline:3px solid #7CC4FF;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>전구 실험실</h1>
+<p class="lead">전구로 숫자를 만들고, 카드가 휙휙 넘어가는 스피드 게임에 도전해 보세요.</p>
+
+<div class="seg" role="tablist">
+<button role="tab" aria-selected="true" data-p="practice">전구 연습</button>
+<button role="tab" aria-selected="false" data-p="speed">스피드 게임</button>
+</div>
+
+<!-- 전구 연습 -->
+<section class="panel on" id="p-practice">
+<div class="stage">
+<div class="bulbs" id="bulbs"></div>
+<div class="reads">
+<div class="read"><span>10진수</span><b id="r10">0</b></div>
+<div class="read"><span>2진수</span><b id="r2">00000000</b></div>
+<div class="read"><span>8진수</span><b id="r8">0</b></div>
+<div class="read"><span>16진수</span><b id="r16">00</b></div>
+</div>
+</div>
+<div class="card hidden" id="practice">
+<h2>연습 단계</h2>
+<div class="lv" id="lv">
+<button class="chip" data-l="0" aria-pressed="true">1단계 · 10진수로 만들기</button>
+<button class="chip" data-l="1" aria-pressed="false">2단계 · 2진수로 만들기</button>
+<button class="chip" data-l="2" aria-pressed="false">3단계 · 16진수로 만들기</button>
+</div>
+<div class="target" id="tgt"></div>
+<div class="row"><button class="btn ghost" id="skipBtn">다른 문제</button></div>
+<div class="msg" id="msg" role="status"></div>
+<div class="count" id="count"></div>
+</div>
+<div class="row"><button class="btn ghost" id="reset">모두 끄기</button></div>
+</section>
+
+<!-- 스피드 게임 -->
+<section class="panel" id="p-speed">
+<div class="card" id="setup">
+<h2>스피드 게임 준비</h2>
+<p style="color:var(--mute);font-size:14px;margin:0 0 12px">60초 동안 카드를 넘기며 답을 고르세요. 끝나면 결과가 선생님께 전송됩니다.</p>
+<div class="form">
+<div><label for="klass">반</label><input id="klass" placeholder="예: 1반"></div>
+<div><label for="num">번호</label><input id="num" placeholder="예: 7"></div>
+<div class="wide"><label for="name">이름</label><input id="name" placeholder="이름을 입력하세요"></div>
+<div class="wide"><label for="sm">변환 종류</label>
+<select id="sm">
+<option value="0">2진수 → 10진수</option>
+<option value="1">8진수 → 10진수</option>
+<option value="2">16진수 → 10진수</option>
+<option value="3">10진수 → 2진수</option>
+<option value="4">10진수 → 16진수</option>
+</select></div>
+</div>
+<div class="row"><button class="btn" id="start">시작하기</button></div>
+<div class="msg bad" id="setMsg"></div>
+</div>
+
+<div class="card hidden" id="game">
+<div class="hud"><span>맞은 개수 <b id="sc">0</b></span><span class="timer" id="time">60</span></div>
+<div class="deck"><div class="qcard" id="qcard"><div class="num" id="qnum"></div><div class="sub" id="qsub"></div></div></div>
+<div class="opts" id="opts"></div>
+</div>
+
+<div class="card hidden result" id="result">
+<h2>결과</h2>
+<dl id="stats"></dl>
+<div class="row"><button class="btn" id="resend">선생님께 다시 보내기</button><button class="btn ghost" id="again">다시 하기</button></div>
+<div class="msg" id="sendMsg" role="status"></div>
+</div>
+</section>
+</main>
+
+<script>
+/* ===== 설정: 구글 앱스크립트 웹앱 URL과 비밀 코드 ===== */
+const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwcc-8dD5HS-ujwkyYHbdq7xgVfnis4Lq1SYrXYQnn9RhQHJ7o1p1s9hZ_SU9MAKP3S/exec';
+const SECRET = 'class-secret-change-me';
+const GAME_SECONDS = 60;
+
+const $ = id => document.getElementById(id);
+const rnd = n => Math.floor(Math.random() * n);
+
+/* ----- 탭 ----- */
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + b.dataset.p));
+});
+
+/* ===== 전구 연습 (힌트 없음) ===== */
+const W = [128,64,32,16,8,4,2,1];
+const LV = ['10진수','2진수','16진수'];
+let bits = new Array(8).fill(0), level = 0, target = 0, solved = 0, locked = false, nextTimer = null;
+const valueOf = () => bits.reduce((s, b, i) => s + b * W[i], 0);
+
+$('bulbs').innerHTML = W.map((w, i) => `<button class="bulb" data-i="${i}" aria-pressed="false" aria-label="${w} 전구"><span class="glass"></span><small>${w}</small></button>`).join('');
+$('bulbs').onclick = e => {
+  const b = e.target.closest('.bulb'); if (!b || locked) return;
+  bits[+b.dataset.i] ^= 1; render(); checkPractice();
+};
+function render(){
+  const v = valueOf();
+  document.querySelectorAll('.bulb').forEach((b, i) => b.setAttribute('aria-pressed', String(bits[i] === 1)));
+  $('r10').textContent = v;
+  $('r2').textContent = v.toString(2).padStart(8, '0');
+  $('r8').textContent = v.toString(8);
+  $('r16').textContent = v.toString(16).toUpperCase().padStart(2, '0');
+}
+function newTarget(){
+  clearTimeout(nextTimer); locked = false;
+  $('msg').className = 'msg'; $('msg').textContent = '';
+  target = 1 + rnd(255);
+  const shown = level === 0 ? `${target}` : level === 1 ? target.toString(2).padStart(8,'0') : target.toString(16).toUpperCase().padStart(2,'0');
+  $('tgt').innerHTML = `<small>${LV[level]}로 ${level === 0 ? '만들어 보세요' : '표시된 수를 전구로 만들어 보세요'}</small>${shown}`;
+  $('count').textContent = `${solved} / 5 정답`;
+  $('practice').classList.remove('hidden');
+}
+document.querySelectorAll('.chip').forEach(c => c.onclick = () => {
+  level = +c.dataset.l; solved = 0;
+  document.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', String(x === c)));
+  newTarget();
+});
+$('skipBtn').onclick = newTarget;
+$('reset').onclick = () => { bits.fill(0); render(); };
+function checkPractice(){
+  if (locked || valueOf() !== target) return;
+  locked = true; solved++;
+  $('msg').className = 'msg ok'; $('msg').textContent = `정답! ${target}을(를) 만들었어요.`;
+  $('count').textContent = `${solved} / 5 정답`;
+  nextTimer = setTimeout(() => {
+    if (solved >= 5) {
+      $('msg').textContent = `5문제 완료! ${LV[level]} 단계를 마쳤어요. 다음 단계에 도전해 보세요.`;
+      solved = 0; setTimeout(newTarget, 1800);
+    } else newTarget();
+  }, 1000);
+}
+newTarget(); render();
+
+/* ===== 스피드 게임 ===== */
+const MODES = [{f:2,t:10,lf:'2진수',lt:'10진수'},{f:8,t:10,lf:'8진수',lt:'10진수'},{f:16,t:10,lf:'16진수',lt:'10진수'},{f:10,t:2,lf:'10진수',lt:'2진수'},{f:10,t:16,lf:'10진수',lt:'16진수'}];
+let cur = null, running = false, busy = false, startAt = 0, timer = null;
+let st = {correct:0, wrong:0, answered:0, wrongList:[], meta:null, sent:false};
+const fmt = (v, b) => v.toString(b).toUpperCase();
+
+function makeQ(){
+  const m = MODES[+$('sm').value];
+  const max = (m.f === 16 || m.t === 16) ? 255 : m.f === 8 ? 127 : (m.f === 2 || m.t === 2) ? 63 : 99;
+  const n = 1 + rnd(max);
+  const ans = fmt(n, m.t);
+  const set = new Set([ans]);
+  let guard = 0;
+  while (set.size < 4 && guard++ < 200) {
+    const w = n + (rnd(12) - 6);
+    if (w >= 0 && w !== n) set.add(fmt(w, m.t));
+  }
+  return {n, m, q: fmt(n, m.f), ans, opts: [...set].sort(() => Math.random() - .5)};
+}
+function showQ(){
+  cur = makeQ();
+  const card = $('qcard');
+  card.classList.remove('outR','outL','in');
+  $('qnum').textContent = cur.q;
+  $('qsub').textContent = `${cur.m.lf} 를 ${cur.m.lt} 로`;
+  void card.offsetWidth;
+  card.classList.add('in');
+  $('opts').innerHTML = cur.opts.map(o => `<button class="opt" data-v="${o}">${o}</button>`).join('');
+  $('opts').querySelectorAll('.opt').forEach(b => b.onclick = () => answer(b));
+}
+function answer(btn){
+  if (!running || busy) return;
+  busy = true;
+  const ok = btn.dataset.v === cur.ans;
+  st.answered++;
+  document.querySelectorAll('.opt').forEach(b => { b.disabled = true; if (b.dataset.v === cur.ans) b.classList.add('right'); });
+  if (ok) { st.correct++; btn.classList.add('right'); }
+  else { st.wrong++; btn.classList.add('wrong'); st.wrongList.push(`${cur.q}(${cur.m.lf})→${cur.ans}`); }
+  $('sc').textContent = st.correct;
+  const card = $('qcard');
+  card.classList.remove('in');
+  card.classList.add(ok ? 'outR' : 'outL');
+  setTimeout(() => {
+    busy = false;
+    if (running) showQ();
+  }, 300);
+}
+function tick(){
+  const left = Math.max(0, GAME_SECONDS - (Date.now() - startAt) / 1000);
+  $('time').textContent = Math.ceil(left);
+  if (left <= 0) finish();
+}
+$('start').onclick = () => {
+  const klass = $('klass').value.trim(), num = $('num').value.trim(), name = $('name').value.trim();
+  if (!klass || !num || !name) { $('setMsg').textContent = '반, 번호, 이름을 모두 입력해 주세요.'; return; }
+  $('setMsg').textContent = '';
+  st = {correct:0, wrong:0, answered:0, wrongList:[], meta:{klass, num, name, mode: $('sm').selectedOptions[0].textContent}, sent:false};
+  $('sc').textContent = '0'; $('time').textContent = GAME_SECONDS;
+  $('setup').classList.add('hidden'); $('result').classList.add('hidden'); $('game').classList.remove('hidden');
+  running = true; busy = false; startAt = Date.now();
+  clearInterval(timer); timer = setInterval(tick, 200);
+  showQ();
+};
+function finish(){
+  if (!running) return;
+  running = false; clearInterval(timer);
+  $('game').classList.add('hidden');
+  const total = st.answered;
+  const rate = total ? Math.round(st.correct / total * 100) : 0;
+  const avg = total ? (GAME_SECONDS / total).toFixed(1) : '-';
+  st.payload = {secret: SECRET, at: new Date().toISOString(), klass: st.meta.klass, num: st.meta.num, name: st.meta.name, mode: st.meta.mode, total, correct: st.correct, wrong: st.wrong, rate, avgSec: avg, wrongList: st.wrongList.join('; ')};
+  $('stats').innerHTML = `<dt>이름</dt><dd>${st.meta.klass} ${st.meta.num}번 ${st.meta.name}</dd><dt>변환</dt><dd>${st.meta.mode}</dd><dt>맞은 개수</dt><dd>${st.correct} / ${total}</dd><dt>정답률</dt><dd>${rate}%</dd><dt>문제당 평균</dt><dd>${avg}초</dd>`;
+  $('result').classList.remove('hidden');
+  send();
+}
+async function send(){
+  const msg = $('sendMsg');
+  if (!SHEET_URL.startsWith('https://')) { msg.className = 'msg bad'; msg.textContent = '전송 주소가 아직 설정되지 않았어요. 화면에서만 결과를 확인하세요.'; return; }
+  msg.className = 'msg'; msg.textContent = '선생님께 보내는 중...';
+  try {
+    await fetch(SHEET_URL, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(st.payload)});
+    st.sent = true; msg.className = 'msg ok'; msg.textContent = '선생님께 결과를 보냈어요.';
+  } catch (e) {
+    msg.className = 'msg bad'; msg.textContent = '전송에 실패했어요. 인터넷 연결을 확인한 뒤 다시 보내기를 눌러 주세요.';
+  }
+}
+$('resend').onclick = () => { if (st.payload) send(); };
+$('again').onclick = () => {
+  $('result').classList.add('hidden'); $('setup').classList.remove('hidden');
+  $('qcard').classList.remove('in','outR','outL');
+};
+</script>
+</body>
+</html>
